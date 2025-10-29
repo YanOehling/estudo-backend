@@ -6,7 +6,7 @@ const bodyParser = require('body-parser');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extends:true}));
 
-const db = new sqlite3.Database('./dados.db', (err) => {
+const db = new sqlite3.Database('./ingressos.db', (err) => {
     if(err){
         console.log("ERROR: Não foi possível acessar o sqlite3");
         throw err;
@@ -33,9 +33,9 @@ db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos(email TEXT PRIMARY KEY NOT
 //ingresso = 2 -> ingresso com acessos ilimitados às atrações, válido por 1 dia;
 //ingresso = 3 -> passaporte anual, com direito a acessos ilimitados durante 365 dias corridos.
 
-app.post('/compraingresso', (req, res) =>{
+app.post('/CompraIngresso', (req, res) =>{
     if(req.body.ingresso == 1){
-        db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, 1, ?, null, null)`, 
+        db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, 1, ?, NULL, NULL)`, 
             [req.body.email, req.body.usos], (err) =>{
                 if(err){
                     console.log("ERROR: " + err);
