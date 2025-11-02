@@ -7,7 +7,7 @@ const { default: axios } = require('axios');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extends:true}));
 
-const db = new sqlite3.Database('./ingressos.db', (err) => {
+const db = new sqlite3.Database('./db/ingressos.db', (err) => {
     if(err){
         console.log("ERROR: Não foi possível acessar o sqlite3");
         throw err;

@@ -12,7 +12,7 @@ app.listen(PORT, () => {
 });
 
 
-var db = new sqlite3.Database('./atracoes.db', (err) => {
+var db = new sqlite3.Database('./db/atracoes.db', (err) => {
     if (err){
         console.log("ERRO: não foi possível conectar ao SQLite.");
         throw err;

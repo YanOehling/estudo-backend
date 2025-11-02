@@ -8,12 +8,12 @@ app.use(logger('dev'));
 function selectProxyHost(req) {
     if (req.path.startsWith('/Cadastro-atracoes'))
         return 'http://localhost:8080';
-    else if (req.path.startsWith('/Cadastro-usuarios'))
-        return 'http://localhost:8050';
-    else if (req.path.startsWith('/Controle-filas'))
-        return 'http://localhost:8060';
     else if (req.path.startsWith('/Controle-ingressos'))
         return 'http://localhost:8070';
+    else if (req.path.startsWith('/Controle-filas'))
+        return 'http://localhost:8060';
+    else if (req.path.startsWith('/Cadastro-usuarios'))
+        return 'http://localhost:8050';
     else if (req.path.startsWith('/Estimador-espera'))
         return 'http://localhost:8040';
     else return null;

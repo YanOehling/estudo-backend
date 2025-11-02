@@ -11,7 +11,7 @@ let PORT = 8060;
 
 app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
-var db = new sqlite3.Database('./filas.db', (err) => {
+var db = new sqlite3.Database('./db/filas.db', (err) => {
     if (err){
         console.log("ERROR: não foi possível conectar ao sqlite3");
         throw err;
