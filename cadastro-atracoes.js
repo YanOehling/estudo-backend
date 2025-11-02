@@ -106,3 +106,17 @@ app.patch('/Cadastro-atracoes/AtualizaQuantidadePessoas/:id', (req, res) =>{
     return res.status(200).send("Quantidade de Pessoas alterada com sucesso!");
 });
     });
+
+app.get('/Cadastro-atracoes/Buscar-descricao/:id', (req, res) => {
+    db.get(`SELECT descricao FROM atracoes WHERE id = ?`, 
+        [req.params.id], (err, response) =>{
+            if(err){
+                console.log("ERROR: " + err);
+                return res.status(500).send("ERROR: não foi possíve buscar Descrição na tabela!");
+            }else if(response == null){
+                return res.status(404).send("ERROR: não existe atração com esse id!");
+            }else {
+                return res.status(200).json(response);
+            }
+        })
+})
