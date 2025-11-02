@@ -6,15 +6,15 @@ var logger = require('morgan');
 app.use(logger('dev'));
 
 function selectProxyHost(req) {
-    if (req.path.startsWith('/Cadastro-atracoes'))
+    if (req.path.startsWith('/CadastroAtracoes'))
         return 'http://localhost:8080';
-    else if (req.path.startsWith('/Controle-ingressos'))
+    else if (req.path.startsWith('/ControleIngressos'))
         return 'http://localhost:8070';
-    else if (req.path.startsWith('/Controle-filas'))
+    else if (req.path.startsWith('/ControleFilas'))
         return 'http://localhost:8060';
-    else if (req.path.startsWith('/Cadastro-usuarios'))
+    else if (req.path.startsWith('/CadastroUsuarios'))
         return 'http://localhost:8050';
-    else if (req.path.startsWith('/Estimador-espera'))
+    else if (req.path.startsWith('/EstimadorEspera'))
         return 'http://localhost:8040';
     else return null;
 }

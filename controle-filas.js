@@ -7,8 +7,9 @@ const axios = require('axios');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}));
 
-let PORT = 8060;
+const service = '/ControleFilas';
 
+const PORT = 8060;
 app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 var db = new sqlite3.Database('./db/filas.db', (err) => {
@@ -20,7 +21,7 @@ var db = new sqlite3.Database('./db/filas.db', (err) => {
     }
 });
 
-app.post('/CriarFila/:idAtracao', async (req, res) =>{
+app.post(service + '/:idAtracao', async (req, res) =>{
     let atracaodata;
     try{
         const atracao = await axios.get(`http://localhost:8080/${req.body.idAtracao}`);

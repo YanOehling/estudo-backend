@@ -11,6 +11,7 @@ app.listen(PORT, () => {
     console.log(`Servidor executando na porta ${PORT}`)
 });
 
+const service = '/CadastroAtracoes'
 
 var db = new sqlite3.Database('./db/atracoes.db', (err) => {
     if (err){
@@ -28,7 +29,7 @@ db.run(`CREATE TABLE IF NOT EXISTS atracoes
         }
 });
 
-app.post('/Cadastro-atracoes/CriaAtracao', (req, res, next) => {
+app.post(service + '/create-atracao', (req, res, next) => {
     db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade_maxima, quantidade_pessoas) VALUES(?, ?, ?, ?, ?)`, 
         [req.body.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima, 0], (err) => {
         if (err) {
@@ -41,7 +42,7 @@ app.post('/Cadastro-atracoes/CriaAtracao', (req, res, next) => {
     });
 });
 
-app.get('/Cadastro-atracoes/Get-all', (req, res, next) => {
+app.get(service + '/get-all', (req, res, next) => {
     db.all(`SELECT * FROM atracoes`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
@@ -52,7 +53,7 @@ app.get('/Cadastro-atracoes/Get-all', (req, res, next) => {
     });
 });
 
-app.get('/Cadastro-atracoes/Get/:id', (req, res, next) => {
+app.get(service + '/get/:id', (req, res, next) => {
     db.get( `SELECT * FROM atracoes WHERE id = ?`,
             req.params.id, (err, result) => {
         if (err) {
@@ -67,7 +68,7 @@ app.get('/Cadastro-atracoes/Get/:id', (req, res, next) => {
     });
 });
 
-app.patch('/Cadastro-atracoes/Edit/:id', (req, res, next) => {
+app.patch(service + '/edit/:id', (req, res, next) => {
     db.run(`UPDATE atracoes SET nome = COALESCE(?,nome), descricao = COALESCE(?,descricao), capacidade_maxima = COALESCE(?, capacidade_maxima), quantidade_pessoas = COALESCE(?, quantidade_pessoas) WHERE id = ?`,
             [req.params.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima, req.body.quantidade_pessoas], (err) => {
             if (err){
@@ -81,7 +82,7 @@ app.patch('/Cadastro-atracoes/Edit/:id', (req, res, next) => {
     });
 });
 
-app.delete('/Cadastro-atracoes/Delete/:id', (req, res, next) => {
+app.delete(service + '/delete/:id', (req, res, next) => {
     db.run(`DELETE FROM atracoes WHERE id = ?`, req.params.id, (err) => {
         if (err){
             res.status(500).send('Erro ao remover Atração.');
@@ -94,7 +95,7 @@ app.delete('/Cadastro-atracoes/Delete/:id', (req, res, next) => {
     });
 });
 
-app.patch('/Cadastro-atracoes/AtualizaQuantidadePessoas/:id', (req, res) =>{
+app.patch(service + '/update-quantidade-pessoas/:id', (req, res) =>{
     if(!(req.body.quantidade_pessoas + req.body.acrescentado > req.body.capacidade_maxima && req.body.quantidade_pessoas + req.body.acrescentado < 0))
         db.run(`UPDATE SET quantidade_pessoas = COALESCE(quantidade_pessoas, ?) WHERE id = ?`, [req.body.quantidade_pessoas, req.params.id], (err, response) =>{
     if(err){
@@ -107,7 +108,7 @@ app.patch('/Cadastro-atracoes/AtualizaQuantidadePessoas/:id', (req, res) =>{
 });
     });
 
-app.get('/Cadastro-atracoes/Buscar-descricao/:id', (req, res) => {
+app.get(service + '/get-descricao/:id', (req, res) => {
     db.get(`SELECT descricao FROM atracoes WHERE id = ?`, 
         [req.params.id], (err, response) =>{
             if(err){

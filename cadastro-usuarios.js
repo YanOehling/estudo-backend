@@ -6,6 +6,8 @@ const bodyParser = require('body-parser');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
+const service = 'CadastroUsuarios';
+
 let PORT = 8050;
 app.listen(PORT, () => {
     console.log(`Servidor executando na porta ${PORT}`)
@@ -29,7 +31,7 @@ db.run(`CREATE TABLE IF NOT EXISTS usuarios
         }
 });
 
-app.post('/Cadastro-usuarios/New-user', (req, res, next) => {
+app.post(service + '/create-usuario', (req, res, next) => {
     db.run(`INSERT INTO usuarios(nome, email, cpf) VALUES(?,?,?)`, 
         [req.body.nome, req.body.email, req.body.cpf], (err) => {
         if (err) {
@@ -42,7 +44,7 @@ app.post('/Cadastro-usuarios/New-user', (req, res, next) => {
     });
 });
 
-app.get('/Cadastro-usuarios/Get-all', (req, res, next) => {
+app.get(service + '/get-all', (req, res, next) => {
     db.all(`SELECT * FROM usuarios`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
@@ -53,7 +55,7 @@ app.get('/Cadastro-usuarios/Get-all', (req, res, next) => {
     });
 });
 
-app.get('/Cadastro-usuarios/Get/:email', (req, res, next) => {
+app.get(service + '/get/:email', (req, res, next) => {
     db.get( `SELECT * FROM usuarios WHERE email = ?`,
             req.params.email, (err, result) => {
         if (err) {
@@ -68,7 +70,7 @@ app.get('/Cadastro-usuarios/Get/:email', (req, res, next) => {
     });
 });
 
-app.patch('/Cadastro-usuarios/Edit/:email', (req, res, next) => {
+app.patch(service + '/edit/:email', (req, res, next) => {
     db.run(`UPDATE usuarios SET nome = COALESCE(?,nome), email = COALESCE(?,email) WHERE email = ?`,
             [req.body.nome, req.body.email, req.params.email], (err) => {
             if (err){
@@ -82,7 +84,7 @@ app.patch('/Cadastro-usuarios/Edit/:email', (req, res, next) => {
     });
 });
 
-app.delete('/Cadastro-usuarios/Delete/:email', (req, res, next) => {
+app.delete(service + '/delete/:email', (req, res, next) => {
     db.run(`DELETE FROM usuarios WHERE email = ?`, req.params.email, (err) => {
         if (err){
             res.status(500).send('Erro ao remover Usuário.');
