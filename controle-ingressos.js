@@ -2,11 +2,12 @@ const express = require('express');
 const app = express();
 const sqlite3 = require('sqlite3');
 const bodyParser = require('body-parser');
+const { default: axios } = require('axios');
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extends:true}));
 
-const db = new sqlite3.Database('./dados.db', (err) => {
+const db = new sqlite3.Database('./ingressos.db', (err) => {
     if(err){
         console.log("ERROR: Não foi possível acessar o sqlite3");
         throw err;
@@ -33,9 +34,10 @@ db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos(email TEXT PRIMARY KEY NOT
 //ingresso = 2 -> ingresso com acessos ilimitados às atrações, válido por 1 dia;
 //ingresso = 3 -> passaporte anual, com direito a acessos ilimitados durante 365 dias corridos.
 
-app.post('/compraingresso', (req, res) =>{
+app.post('/Controle-ingressos/CompraIngresso', async (req, res) =>{
+    const emailVerify = await axios(`http://localhost:8000/Cadastro-usuarios/Get/${req.body.email}`)
     if(req.body.ingresso == 1){
-        db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, 1, ?, null, null)`, 
+        db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, 1, ?, NULL, NULL)`, 
             [req.body.email, req.body.usos], (err) =>{
                 if(err){
                     console.log("ERROR: " + err);
@@ -70,7 +72,50 @@ app.post('/compraingresso', (req, res) =>{
     }
 })
 
+app.patch('/Controle-ingressos/Usar-ingresso/:email', async (req, res) =>{
+    const emailVerify = await axios.get(`http://localhost:8000/Cadastro-usuarios/Get/${req.params.email}`)
+    if(req.body.usos <= 0){
+        return res.status(404).send("ERROR: usos tem que ser um número inteiro");
+    }
+    db.get(`SELECT usos FROM controle_ingressos WHERE email = ?`,
+        [req.body.email], async (err, row) =>{
+            if(err){
+                console.log("ERROR: " + err);
+                return res.status(500).send("ERROR: não foi possível buscar usos na tabela!");
+            }else if(req.body.usosUsados > row.usos){
+                return res.status(404).send("ERROR: cartão tem menos usos do que o requisitado!");
+            }else if(req.body.usosUsados == row.usos){
+                await axios.delete(`http://localhost:8000/Controle-ingressos/Deletar-ingresso/${req.params.email}`)
+            }
+        }
+    )
+    db.run(`UPDATE controle_ingressos SET usos = usos- ? WHERE email = ?`,
+        [req.body.usosUsados, req.params.email], (err, result) =>{
+            if(err){
+                console.log("ERROR: " + err);
+                res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
+            }else if(this.changes == 0){
+                res.status(404).send("ERROR: O cliente não comprou um ingresso!");
+            }else{
+                res.status(200).send("Ingresso usado com sucesso!")
+            }
+        }
+    )
+})
 
+app.delete('/Controle-ingressos/Deletar-ingresso/:email', async (req, res)=>{
+    const emailVerify = await axios(`http://localhost:8000/Cadastro-usuarios/Get/${req.params.email}`)
+    db.run(`DELETE FROM controle_ingressos WHERE email = ?`,
+        [req.params.email], (err) =>{
+            if(err){
+                console.log("ERROR: " + err);
+                return res.status(500).send("ERROR: Não foi possível deletar ingresso!");
+            }else{
+                return res.status(200).send("Ingresso deletado com sucesso!");
+            }
+        }
+    )
+})
 //utils
 function acrescentarDia(data, dias){
     const dataFinal = new Date(data);

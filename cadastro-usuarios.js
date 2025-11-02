@@ -6,7 +6,7 @@ const bodyParser = require('body-parser');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
-let PORT = 8080;
+let PORT = 8050;
 app.listen(PORT, () => {
     console.log(`Servidor executando na porta ${PORT}`)
 });
@@ -21,15 +21,15 @@ var db = new sqlite3.Database('./usuarios.db', (err) => {
 });
 
 db.run(`CREATE TABLE IF NOT EXISTS usuarios
-        (nome TEXT NOT NULL, email TEXT NOT NULL,
-        cpf INTEGER PRIMARY KEY NOT NULL UNIQUE)`,
+        (email TEXT PRIMARY KEY NOT NULL UNIQUE , nome TEXT NOT NULL,
+        cpf INTEGER UNIQUE)`,
     [], (err) => {
         if (err){
             console.log("ERRO: não foi possível criar tabela.");
         }
 });
 
-app.post('/New-user', (req, res, next) => {
+app.post('/Cadastro-usuarios/New-user', (req, res, next) => {
     db.run(`INSERT INTO usuarios(nome, email, cpf) VALUES(?,?,?)`, 
         [req.body.nome, req.body.email, req.body.cpf], (err) => {
         if (err) {
@@ -42,7 +42,7 @@ app.post('/New-user', (req, res, next) => {
     });
 });
 
-app.get('/Get-all', (req, res, next) => {
+app.get('/Cadastro-usuarios/Get-all', (req, res, next) => {
     db.all(`SELECT * FROM usuarios`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
@@ -53,9 +53,9 @@ app.get('/Get-all', (req, res, next) => {
     });
 });
 
-app.get('/Get/:cpf', (req, res, next) => {
-    db.get( `SELECT * FROM usuarios WHERE cpf = ?`,
-            req.params.cpf, (err, result) => {
+app.get('/Cadastro-usuarios/Get/:email', (req, res, next) => {
+    db.get( `SELECT * FROM usuarios WHERE email = ?`,
+            req.params.email, (err, result) => {
         if (err) {
             console.log("Erro: "+err);
             res.status(500).send('Erro ao obter dados.');
@@ -68,9 +68,9 @@ app.get('/Get/:cpf', (req, res, next) => {
     });
 });
 
-app.patch('/Edit/:cpf', (req, res, next) => {
-    db.run(`UPDATE usuarios SET nome = COALESCE(?,nome), email = COALESCE(?,email) WHERE cpf = ?`,
-            [req.body.nome, req.body.email, req.params.cpf], (err) => {
+app.patch('/Cadastro-usuarios/Edit/:email', (req, res, next) => {
+    db.run(`UPDATE usuarios SET nome = COALESCE(?,nome), email = COALESCE(?,email) WHERE email = ?`,
+            [req.body.nome, req.body.email, req.params.email], (err) => {
             if (err){
                 res.status(500).send('Erro ao alterar dados.');
             } else if (this.changes == 0) {
@@ -82,8 +82,8 @@ app.patch('/Edit/:cpf', (req, res, next) => {
     });
 });
 
-app.delete('/Delete/:cpf', (req, res, next) => {
-    db.run(`DELETE FROM usuarios WHERE cpf = ?`, req.params.cpf, (err) => {
+app.delete('/Cadastro-usuarios/Delete/:email', (req, res, next) => {
+    db.run(`DELETE FROM usuarios WHERE email = ?`, req.params.email, (err) => {
         if (err){
             res.status(500).send('Erro ao remover Usuário.');
         } else if (this.changes == 0) {
