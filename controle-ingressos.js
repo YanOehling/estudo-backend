@@ -25,7 +25,8 @@ const db = new sqlite3.Database('./db/ingressos.db', (err) => {
 
 db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos
     (email TEXT PRIMARY KEY NOT NULL UNIQUE,
-    ingresso INTEGER NOT NULL, usos INTEGER,
+    ingresso INTEGER NOT NULL,
+    usos INTEGER,
     data_inicial DATE,
     data_final DATE)`,
     [], (err) =>{
@@ -91,8 +92,8 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
             }
         }
     )
-    db.run(`UPDATE controle_ingressos SET usos = usos- ? WHERE email = ?`,
-        [req.body.usosUsados, req.params.email], (err, result) =>{
+    db.run(`UPDATE controle_ingressos SET usos = usos-? WHERE email = ?`,
+        [req.body.usosUsados, req.params.email], (err, result) => {
             if(err){
                 console.log("ERROR: " + err);
                 res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
@@ -108,7 +109,7 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
 app.delete(service + '/delete-ingresso/:email', async (req, res)=>{
     const emailVerify = await axios(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`);
     db.run(`DELETE FROM controle_ingressos WHERE email = ?`,
-        [req.params.email], (err) =>{
+        [req.params.email], (err) => {
             if(err){
                 console.log("ERROR: " + err);
                 return res.status(500).send("ERROR: Não foi possível deletar ingresso!");

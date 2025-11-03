@@ -13,11 +13,11 @@ const PORT = 8040;
 app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 app.get(service + '/:idAtracao', async (req, res) =>{
-    let tamanho_fila, capacidade_maxima;
+    let tamanho_fila, capacidade;
     try {
         const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
         tamanho_fila = atracao.quantidade_pessoas;
-        quant_maxima = atracao.capacidade_maxima;
+        capacidade = atracao.capacidade;
     } catch(err) {
         if(err.response.status == 500){
             console.log("ERROR: não foi possível buscar atração no banco de dados!");
