@@ -7,7 +7,7 @@ const { default: axios } = require('axios');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extends:true}));
 
-const service = 'ControleIngressos';
+const service = '/ControleIngressos';
 const PORT = 8070;
 
 app.listen(PORT, ()=>{
@@ -26,8 +26,8 @@ const db = new sqlite3.Database('./db/ingressos.db', (err) => {
 db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos
     (email TEXT PRIMARY KEY NOT NULL UNIQUE,
     ingresso INTEGER NOT NULL, usos INTEGER,
-    data_inicial DATE, 
-    data_final DATE)`, 
+    data_inicial DATE,
+    data_final DATE)`,
     [], (err) =>{
         if(err) {
             console.log("ERROR: Não foi possível criar a tabela controle de ingressos!");
@@ -77,7 +77,7 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
 app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
     const emailVerify = await axios.get(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`)
     if(req.body.usos <= 0){
-        return res.status(404).send("ERROR: usos tem que ser um número inteiro");
+        return res.status(400).send("ERROR: usos tem que ser um número inteiro");
     }
     db.get(`SELECT usos FROM controle_ingressos WHERE email = ?`,
         [req.params.email], async (err, row) =>{
@@ -85,7 +85,7 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
                 console.log("ERROR: " + err);
                 return res.status(500).send("ERROR: não foi possível buscar usos na tabela!");
             }else if(req.body.usosUsados > row.usos){
-                return res.status(404).send("ERROR: cartão tem menos usos do que o requisitado!");
+                return res.status(400).send("ERROR: cartão tem menos usos do que o requisitado!");
             }else if(req.body.usosUsados == row.usos){
                 await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
             }
@@ -97,7 +97,7 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
                 console.log("ERROR: " + err);
                 res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
             }else if(this.changes == 0){
-                res.status(404).send("ERROR: O cliente não comprou um ingresso!");
+                res.status(400).send("ERROR: O cliente não comprou um ingresso!");
             }else{
                 res.status(200).send("Ingresso usado com sucesso!");
             }

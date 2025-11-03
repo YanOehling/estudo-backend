@@ -6,7 +6,7 @@ const bodyParser = require('body-parser');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
-const service = 'CadastroUsuarios';
+const service = '/CadastroUsuarios';
 let PORT = 8050;
 
 app.listen(PORT, () => {
@@ -29,6 +29,8 @@ db.run(`CREATE TABLE IF NOT EXISTS usuarios
     [], (err) => {
         if (err){
             console.log("ERRO: não foi possível criar tabela.");
+        } else {
+            console.log("Tabela criada com sucesso!");
         }
 });
 
@@ -64,7 +66,7 @@ app.get(service + '/get/:email', (req, res, next) => {
             res.status(500).send('Erro ao obter dados.');
         } else if (result == null) {
             console.log("Usuário não encontrado.");
-            res.status(404).send('Usuário não encontrado.');
+            res.status(400).send('Usuário não encontrado.');
         } else {
             res.status(200).json(result);
         }
@@ -78,7 +80,7 @@ app.patch(service + '/edit/:email', (req, res, next) => {
                 res.status(500).send('Erro ao alterar dados.');
             } else if (this.changes == 0) {
                 console.log("Usuário não encontrado.");
-                res.status(404).send('Usuário não encontrado.');
+                res.status(400).send('Usuário não encontrado.');
             } else {
                 res.status(200).send('Usuário alterado com sucesso!');
             }
@@ -91,7 +93,7 @@ app.delete(service + '/delete/:email', (req, res, next) => {
             res.status(500).send('Erro ao remover Usuário.');
         } else if (this.changes == 0) {
             console.log("Usuário não encontrado.");
-            res.status(404).send('Usuário não encontrado.');
+            res.status(400).send('Usuário não encontrado.');
         } else {
             res.status(200).send('Usuário removido com sucesso!');
         }

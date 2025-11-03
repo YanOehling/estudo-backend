@@ -21,7 +21,7 @@ var db = new sqlite3.Database('./db/filas.db', (err) => {
     }
 });
 
-app.post(service + '/:idAtracao', async (req, res) =>{
+app.get(service + '/:idAtracao', async (req, res) =>{
     let atracaodata;
     try{
         const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
@@ -30,9 +30,26 @@ app.post(service + '/:idAtracao', async (req, res) =>{
         if(err.response.status == 500){
             console.log("ERROR: não foi possível buscar atração no banco de dados!");
             return res.status(500).send("ERROR: não foi possível buscar atração no banco de dados!");
-        }else if(err.response.status == 404){
+        }else if(err.response.status == 400){
             console.log("ERROR: não existe atração com esse id");
-            return res.status(404).send("ERROR: não existe atração com esse id");
+            return res.status(400).send("ERROR: não existe atração com esse id");
+        }
+    }
+    return res.status(200).json(atracao);
+});
+
+app.get(service + '/:idAtracao', async (req, res) =>{
+    let atracaodata;
+    try{
+        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+        atracaodata = atracao.data;
+    }catch(err){
+        if(err.response.status == 500){
+            console.log("ERROR: não foi possível buscar atração no banco de dados!");
+            return res.status(500).send("ERROR: não foi possível buscar atração no banco de dados!");
+        }else if(err.response.status == 400){
+            console.log("ERROR: não existe atração com esse id");
+            return res.status(400).send("ERROR: não existe atração com esse id");
         }
     }
     return res.status(200).json(atracao);
