@@ -37,7 +37,7 @@ db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos(email TEXT PRIMARY KEY NOT
 //ingresso = 3 -> passaporte anual, com direito a acessos ilimitados durante 365 dias corridos.
 
 app.post(service + '/compra-ingresso', async (req, res) =>{
-    const emailVerify = await axios(`http://localhost:8000/Cadastro-usuarios/Get/${req.body.email}`)
+    const emailVerify = await axios(`http://localhost:8050/CadastroUsuarios/get/${req.body.email}`)
     if(req.body.ingresso == 1){
         db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, 1, ?, NULL, NULL)`, 
             [req.body.email, req.body.usos], (err) =>{
@@ -75,19 +75,19 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
 })
 
 app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
-    const emailVerify = await axios.get(`http://localhost:8000/Cadastro-usuarios/Get/${req.params.email}`)
+    const emailVerify = await axios.get(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`)
     if(req.body.usos <= 0){
         return res.status(404).send("ERROR: usos tem que ser um número inteiro");
     }
     db.get(`SELECT usos FROM controle_ingressos WHERE email = ?`,
-        [req.body.email], async (err, row) =>{
+        [req.params.email], async (err, row) =>{
             if(err){
                 console.log("ERROR: " + err);
                 return res.status(500).send("ERROR: não foi possível buscar usos na tabela!");
             }else if(req.body.usosUsados > row.usos){
                 return res.status(404).send("ERROR: cartão tem menos usos do que o requisitado!");
             }else if(req.body.usosUsados == row.usos){
-                await axios.delete(`http://localhost:800service + 0/Deletar-ingresso/${req.params.email}`)
+                await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`)
             }
         }
     )
@@ -106,7 +106,7 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
 })
 
 app.delete(service + '/delete-ingresso/:email', async (req, res)=>{
-    const emailVerify = await axios(`http://localhost:8000/Cadastro-usuarios/Get/${req.params.email}`)
+    const emailVerify = await axios(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`)
     db.run(`DELETE FROM controle_ingressos WHERE email = ?`,
         [req.params.email], (err) =>{
             if(err){

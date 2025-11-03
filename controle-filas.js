@@ -24,7 +24,7 @@ var db = new sqlite3.Database('./db/filas.db', (err) => {
 app.post(service + '/:idAtracao', async (req, res) =>{
     let atracaodata;
     try{
-        const atracao = await axios.get(`http://localhost:8080/${req.body.idAtracao}`);
+        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
         atracaodata = atracao.data;
     }catch(err){
         if(err.response.status == 500){
