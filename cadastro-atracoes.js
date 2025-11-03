@@ -6,12 +6,12 @@ const bodyParser = require('body-parser');
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
+const service = '/CadastroAtracoes'
 let PORT = 8080;
+
 app.listen(PORT, () => {
     console.log(`Servidor executando na porta ${PORT}`)
 });
-
-const service = '/CadastroAtracoes'
 
 var db = new sqlite3.Database('./db/atracoes.db', (err) => {
     if (err){
@@ -22,7 +22,11 @@ var db = new sqlite3.Database('./db/atracoes.db', (err) => {
 });
 
 db.run(`CREATE TABLE IF NOT EXISTS atracoes
-        (id INTEGER PRIMARY KEY NOT NULL UNIQUE, nome TEXT NOT NULL, descricao TEXT, capacidade_maxima INTEGER CHECK (capacidade_maxima > 0), quantidade_pessoas INTEGER)`,
+        (id INTEGER PRIMARY KEY NOT NULL UNIQUE,
+        nome TEXT NOT NULL, descricao TEXT,
+        capacidade_maxima INTEGER CHECK (capacidade_maxima > 0),
+        quantidade_pessoas INTEGER CHECK (quantidade_pessoas >= 0),
+        funcionando BOOLEAN)`,
     [], (err) => {
         if (err){
             console.log("ERRO: não foi possível criar tabela de atracoes.");
@@ -30,8 +34,8 @@ db.run(`CREATE TABLE IF NOT EXISTS atracoes
 });
 
 app.post(service + '/create-atracao', (req, res, next) => {
-    db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade_maxima, quantidade_pessoas) VALUES(?, ?, ?, ?, ?)`, 
-        [req.body.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima, 0], (err) => {
+    db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade_maxima, quantidade_pessoas) VALUES(?, ?, ?, ?, ?, ?)`,
+        [req.body.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima, 0, true], (err) => {
         if (err) {
             console.log("Error: " + err);
             res.status(500).send('Erro ao cadastrar Atração.');
@@ -69,8 +73,14 @@ app.get(service + '/get/:id', (req, res, next) => {
 });
 
 app.patch(service + '/edit/:id', (req, res, next) => {
-    db.run(`UPDATE atracoes SET nome = COALESCE(?,nome), descricao = COALESCE(?,descricao), capacidade_maxima = COALESCE(?, capacidade_maxima), quantidade_pessoas = COALESCE(?, quantidade_pessoas) WHERE id = ?`,
-            [req.params.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima, req.body.quantidade_pessoas], (err) => {
+    db.run(`UPDATE atracoes SET
+        nome = COALESCE(?, nome),
+        descricao = COALESCE(?, descricao),
+        capacidade_maxima = COALESCE(?, capacidade_maxima),
+        quantidade_pessoas = COALESCE(?, quantidade_pessoas) WHERE id = ?,
+        funcionando = COALESCE(?, funcionando)`,
+            [req.params.id, req.body.nome, req.body.descricao, req.body.capacidade_maxima,
+                req.body.quantidade_pessoas, req.body.funcionando], (err) => {
             if (err){
                 res.status(500).send('Erro ao alterar dados.');
             } else if (this.changes == 0) {

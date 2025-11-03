@@ -7,8 +7,8 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
 const service = 'CadastroUsuarios';
-
 let PORT = 8050;
+
 app.listen(PORT, () => {
     console.log(`Servidor executando na porta ${PORT}`)
 });
@@ -23,7 +23,8 @@ var db = new sqlite3.Database('./db/usuarios.db', (err) => {
 });
 
 db.run(`CREATE TABLE IF NOT EXISTS usuarios
-        (email TEXT PRIMARY KEY NOT NULL UNIQUE , nome TEXT NOT NULL,
+        (email TEXT PRIMARY KEY NOT NULL UNIQUE,
+        nome TEXT NOT NULL,
         cpf INTEGER UNIQUE)`,
     [], (err) => {
         if (err){

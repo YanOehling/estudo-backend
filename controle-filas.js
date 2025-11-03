@@ -8,8 +8,8 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}));
 
 const service = '/ControleFilas';
-
 const PORT = 8060;
+
 app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 var db = new sqlite3.Database('./db/filas.db', (err) => {
@@ -36,4 +36,4 @@ app.post(service + '/:idAtracao', async (req, res) =>{
         }
     }
     return res.status(200).json(atracao);
-})
+});
