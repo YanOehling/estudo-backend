@@ -38,7 +38,7 @@ db.run(`CREATE TABLE IF NOT EXISTS atracoes
 });
 
 app.post(service + '/create-atracao', (req, res, next) => {
-    db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade, funcionando) VALUES(?, ?, ?, ?, ?, ?)`,
+    db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade, tempo_permanencia, funcionando) VALUES(?, ?, ?, ?, ?, ?)`,
         [req.body.id, req.body.nome, req.body.descricao, req.body.capacidade, req.body.tempo_permanencia, true], (err) => {
         if (err) {
             console.log("Error: " + err);
