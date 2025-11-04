@@ -16,7 +16,7 @@ async function atualizarResultado() {
         const filas = await axios.get("http://localhost:8060/ControleFilas/get-all");
         for (f in filas){
             let atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${f.idAtracao}`);
-            resultadoAtual[`${f.idAtracao}`] = (f.tamanho_atual % atracao.capacidade) * f.tempo_estimado;
+            tempos_espera[`${f.idAtracao}`] = (f.tamanho_atual % atracao.capacidade) * f.tempo_estimado;
         }
     } catch (err) {
         console.error("Erro ao atualizar tempos estimados de espera: ", err.message);
