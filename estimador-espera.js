@@ -5,11 +5,6 @@ const { default: axios } = require('axios');
 const service = '/EstimadorEspera';
 let PORT = 8050;
 
-app.listen(PORT, () => {
-    console.log(`Estimador de espera rodando na porta ${PORT}`);
-});
-
-
 let tempos_espera = {};
 async function atualizarResultado() {
     try {
@@ -26,6 +21,9 @@ async function atualizarResultado() {
 atualizarResultado();
 setInterval(atualizarResultado, 30 * 1000);
 
+app.listen(PORT, () => {
+    console.log(`Estimador de espera rodando na porta ${PORT}`);
+});
 
 app.get(service + "/get-all/", (req, res) => {
     res.json({tempos_espera});

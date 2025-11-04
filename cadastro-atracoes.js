@@ -10,10 +10,6 @@ app.use(bodyParser.urlencoded({extended: true}))
 const service = '/CadastroAtracoes'
 let PORT = 8080;
 
-app.listen(PORT, () => {
-    console.log(`Servidor executando na porta ${PORT}`)
-});
-
 var db = new sqlite3.Database('./db/atracoes.db', (err) => {
     if (err){
         console.log("ERRO: não foi possível conectar ao SQLite.");
@@ -36,6 +32,11 @@ db.run(`CREATE TABLE IF NOT EXISTS atracoes
             console.log("Tabela conectada com sucesso!");
         }
 });
+
+app.listen(PORT, () => {
+    console.log(`Servidor executando na porta ${PORT}`)
+});
+
 
 app.post(service + '/create-atracao', (req, res, next) => {
     db.run(`INSERT INTO atracoes(id, nome, descricao, capacidade, tempo_permanencia, funcionando) VALUES(?, ?, ?, ?, ?, ?)`,

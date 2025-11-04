@@ -1,4 +1,3 @@
-// executor.js
 const { exec } = require('child_process');
 
 const scripts = [
@@ -11,7 +10,7 @@ const scripts = [
 ];
 
 scripts.forEach(script => {
-    const comando = `start cmd /k node ${script}`;
+    const comando = `start /min cmd /k node ${script}`;
 
     exec(comando, (erro) => {
         if (erro) {

@@ -4,22 +4,17 @@ const sqlite3 = require('sqlite3');
 const bodyParser = require('body-parser');
 
 app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({extended: true}))
+app.use(bodyParser.urlencoded({extended: true}));
 
 const service = '/CadastroUsuarios';
 let PORT = 8050;
 
-app.listen(PORT, () => {
-    console.log(`Servidor executando na porta ${PORT}`)
-});
-
-
 var db = new sqlite3.Database('./db/usuarios.db', (err) => {
     if (err){
         console.log("ERRO: não foi possível conectar ao SQLite.");
-        throw err;
+    } else { 
+        console.log("Conectado ao SQLite3.");
     }
-    console.log("Conectado ao SQLite3.");
 });
 
 db.run(`CREATE TABLE IF NOT EXISTS usuarios
@@ -30,13 +25,18 @@ db.run(`CREATE TABLE IF NOT EXISTS usuarios
         if (err){
             console.log("ERRO: não foi possível criar tabela.");
         } else {
-            console.log("Tabela criada com sucesso!");
+            console.log("Tabela conectada com sucesso!");
         }
+    }
+);
+
+app.listen(PORT, () => {
+    console.log(`Servidor executando na porta ${PORT}`)
 });
 
 app.post(service + '/create-usuario', (req, res, next) => {
-    db.run(`INSERT INTO usuarios(nome, email, cpf) VALUES(?,?,?)`, 
-        [req.body.nome, req.body.email, req.body.cpf], (err) => {
+    db.run(`INSERT INTO usuarios(email, nome, cpf) VALUES(?,?,?)`, 
+        [req.body.email, req.body.nome, req.body.cpf], (err) => {
         if (err) {
             console.log("Error: " + err);
             res.status(500).send('Erro ao cadastrar usuário.');

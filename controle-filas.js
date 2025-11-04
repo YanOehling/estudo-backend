@@ -10,8 +10,6 @@ app.use(bodyParser.urlencoded({extended: true}));
 const service = '/ControleFilas';
 const PORT = 8060;
 
-app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
-
 var db = new sqlite3.Database('./db/filas.db', (err) => {
     if (err){
         console.log("ERROR: não foi possível conectar ao sqlite3");
@@ -31,6 +29,8 @@ db.run(`CREATE TABLE IF NOT EXISTS filas
             console.log("Tabela de filas criada com sucesso!");
         }
 });
+
+app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: email
     try {
