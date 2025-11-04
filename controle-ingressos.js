@@ -61,7 +61,7 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
             data_final = acrescentarDia(req.body.data_inicial, 360);
         }
         db.run(`INSERT INTO controle_ingressos (email, ingresso, usos, data_inicial, data_final) VALUES (?, ?, ?, ?, ?)`,
-            [req.body.email, tipo_ingresso, req.body.usos, data_inicial, data_final],
+            [req.body.email, tipo_ingresso, usos, data_inicial, data_final],
             (err) => {
                 if(err){
                     console.log("ERROR: " + err);

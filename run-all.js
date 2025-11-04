@@ -19,4 +19,3 @@ scripts.forEach(script => {
         }
     });
 });
-

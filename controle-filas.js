@@ -32,38 +32,53 @@ db.run(`CREATE TABLE IF NOT EXISTS filas
         }
 });
 
-app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //idAtracao, email
+app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: email
     try {
         const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        const ingresso_usuario = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
-        const dataAtual = new Date();
-        const dataFinal = new Date(ingresso_usuario.data_final);
+        await axios.patch(`http://localhost:8060/ControleFilas/create-fila/${req.params.idAtracao}`);
+        if (atracao.funcionando){
+            const ingresso_usuario = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
+            const dataAtual = new Date();
+            const dataFinal = new Date(ingresso_usuario.data_final);
 
-        if ((ingresso_usuario.ingresso == 1 && ingresso_usuario.usos >= 1) || dataAtual <= dataFinal) {
-            const nova_quantidade = atracao.tamanho_atual_fila + 1;
-            await axios.patch(`http://localhost:8080/CadastroAtracoes/update-tamanho-fila/${req.params.idAtracao}`,
-                {"nova_quantidade": nova_quantidade}
-            );
-            await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.params.email}`);
-            
-            if (nova_quantidade == atracao.quantidade_maxima){
-                await axios.patch(`http://localhost:8060/ControleFilas/anda-fila/${req.params.idAtracao}`);
+            if ((ingresso_usuario.ingresso == 1 && ingresso_usuario.usos >= 1) || dataAtual <= dataFinal) {
+                const nova_quantidade = atracao.tamanho_atual_fila + 1;
+                await axios.patch(`http://localhost:8080/CadastroAtracoes/update-tamanho-fila/${req.params.idAtracao}`,
+                    {"nova_quantidade": nova_quantidade}
+                );
+                await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.params.email}`);
+            } else {
+                return res.status(400).send("Ingresso inválido (sem fichas para uso ou data inválida).");
             }
         } else {
-            return //erro acabaram os usos ou fora da data
+            return res.status(400).send("Atração não está em funcionamento.");
         }
-    } catch (err){
-        // erro não foi possivel acessar serviços internos
+    } catch {
+        return res.status(500).send("Problema no acesso aos microsserviços.");
     }
 });
 
-app.patch(service + '/update-tamanho-fila/:id', (req, res) =>{
-    if(req.body.nova_quantidade <= req.body.capacidade && req.body.nova_quantidade >= 0){
+app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
+    try {
+        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+        const fila = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
+        const nova_quantidade = atracao.quantidade_maxima - fila.tamanho_atual_fila;
+        await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
+            {"nova_quantidade": nova_quantidade}
+        );
+    } catch {
+        return res.status(500).send("Problema no acesso aos microsserviços.");
+    }
+});
+
+app.patch(service + '/update-tamanho-fila/:idAtracao', async (req, res) =>{
+    const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+    if(req.body.nova_quantidade <= atracao.capacidade && req.body.nova_quantidade >= 0){
         db.run(`UPDATE filas SET tamanho_atual_fila = ? WHERE idAtracao = ?`,
-            [req.body.nova_quantidade, req.params.id], (err, response) =>{
+            [req.body.nova_quantidade, req.params.idAtracao], (err, response) =>{
                 if(err){
                     console.log("ERROR: " + err);
-                    return res.status(500).send("ERROR: não foi possível alterar a quantidade de pessoas na atração!");
+                    return res.status(500).send("ERROR: não foi possível alterar a quantidade de pessoas na fila!");
                 }else if(response == null){
                     return res.status(400).send("Não existe atração com esse id!");
                 }
@@ -75,31 +90,42 @@ app.patch(service + '/update-tamanho-fila/:id', (req, res) =>{
     }
 });
 
-app.patch(service + '/anda-fila/:idAtracao', async (req, res) =>{
-    try {
-        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        const nova_quantidade = atracao.quantidade_maxima - atracao.tamanho_atual_fila;
-        await axios.patch(`http://localhost:8080/CadastroAtracoes/update-tamanho-fila/${req.params.idAtracao}`,
-            {"nova_quantidade": nova_quantidade}
-        );
-    } catch {
-        // erro não foi possivel acessar serviços internos
-    }
+app.post(service + '/create-fila/:idAtracao', (req, res, next) => {
+    db.run(`INSERT INTO fila(idAtracao, tamanho_atual_fila) VALUES(?, ?)
+            WHERE NOT EXISTS (SELECT idAtracao FROM filas WHERE idAtracao = ?)`,
+        [req.params.idAtracao, 0, req.params.idAtracao], (err) => {
+        if (err) {
+            console.log("Error: " + err);
+            res.status(500).send('Erro ao criar Fila.');
+        } else {
+            console.log('Fila cadastrada com sucesso!');
+            res.status(200).send('Fila cadastrada com sucesso!');
+        }
+    });
 });
 
-app.get(service + '/:idAtracao', async (req, res) =>{
-    let atracaodata;
-    try{
-        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        atracaodata = atracao.data;
-    }catch(err){
-        if(err.response.status == 500){
-            console.log("ERROR: não foi possível buscar atração no banco de dados!");
-            return res.status(500).send("ERROR: não foi possível buscar atração no banco de dados!");
-        }else if(err.response.status == 400){
-            console.log("ERROR: não existe atração com esse id");
-            return res.status(400).send("ERROR: não existe atração com esse id");
+app.get(service + '/get-all', (req, res, next) => {
+    db.all(`SELECT * FROM filas`, [], (err, result) => {
+        if (err) {
+            console.log("Erro: " + err);
+            res.status(500).send('Erro ao obter dados.');
+        } else {
+            res.status(200).json(result);
         }
-    }
-    return res.status(200).json(atracao);
+    });
+});
+
+app.get(service + '/get/:idAtracao', (req, res, next) => {
+    db.get(`SELECT * FROM filas WHERE idAtracao = ?`,
+            req.params.idAtracao, (err, result) => {
+        if (err) {
+            console.log("Erro: "+err);
+            res.status(500).send('Erro ao obter dados.');
+        } else if (result == null) {
+            console.log("Fila não encontrada.");
+            res.status(400).send('Fila não encontrada.');
+        } else {
+            res.status(200).json(result);
+        }
+    });
 });

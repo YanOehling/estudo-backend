@@ -2,8 +2,8 @@ const express = require('express');
 const app = express();
 const sqlite3 = require('sqlite3');
 const { default: axios } = require('axios');
-
 const bodyParser = require('body-parser');
+
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}))
 
@@ -24,7 +24,7 @@ var db = new sqlite3.Database('./db/atracoes.db', (err) => {
 
 db.run(`CREATE TABLE IF NOT EXISTS atracoes
         (id INTEGER PRIMARY KEY NOT NULL UNIQUE,
-        nome TEXT NOT NULL, 
+        nome TEXT NOT NULL,
         descricao TEXT,
         capacidade INTEGER CHECK (capacidade > 0),
         tempo_permanencia INTEGER CHECK (tempo_permanencia > 0),
@@ -33,7 +33,7 @@ db.run(`CREATE TABLE IF NOT EXISTS atracoes
         if (err){
             console.log("ERRO: não foi possível criar tabela de atracoes.");
         } else {
-            console.log("Tabela criada com sucesso!");
+            console.log("Tabela conectada com sucesso!");
         }
 });
 
@@ -62,7 +62,7 @@ app.get(service + '/get-all', (req, res, next) => {
 });
 
 app.get(service + '/get/:id', (req, res, next) => {
-    db.get( `SELECT * FROM atracoes WHERE id = ?`,
+    db.get(`SELECT * FROM atracoes WHERE id = ?`,
             req.params.id, (err, result) => {
         if (err) {
             console.log("Erro: "+err);
@@ -95,19 +95,6 @@ app.patch(service + '/edit/:id', (req, res, next) => {
     });
 });
 
-app.delete(service + '/delete/:id', (req, res, next) => {
-    db.run(`DELETE FROM atracoes WHERE id = ?`, req.params.id, (err) => {
-        if (err){
-            res.status(500).send('Erro ao remover Atração.');
-        } else if (this.changes == 0) {
-            console.log("Atração não encontrada.");
-            res.status(400).send('Atração não encontrada.');
-        } else {
-            res.status(200).send('Atração removido com sucesso!');
-        }
-    });
-});
-
 app.patch(service + '/altera-funcionamento/:id', async (req, res) =>{
     const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.id}`);
     if (atracao) {
@@ -125,8 +112,8 @@ app.patch(service + '/altera-funcionamento/:id', async (req, res) =>{
     }
 });
 
-app.get(service + '/get-descricao/:id', (req, res) => {
-    db.get(`SELECT descricao FROM atracoes WHERE id = ?`,
+app.get(service + '/get-capacidade/:id', (req, res) => {
+    db.get(`SELECT capacidade FROM atracoes WHERE id = ?`,
         [req.params.id], (err, response) =>{
             if(err){
                 console.log("ERROR: " + err);
