@@ -22,7 +22,7 @@ const db = new sqlite3.Database('./db/ingressos.db', (err) => {
 db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos
     (email TEXT PRIMARY KEY NOT NULL UNIQUE,
     ingresso INTEGER NOT NULL,
-    usos INTEGER,
+    usos INTEGER CHECK(usos >= 0),
     data_inicial DATE,
     data_final DATE)`,
     [], (err) =>{
@@ -75,28 +75,29 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
 
 app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
     try{
-        const ingresso = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
-        if(ingresso.usos <= 0) {
-            return res.status(400).send("ERROR: sem usos disponíveis");
+        const {data: ingresso} = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
+        if (ingresso.usos <= 0) {
+            await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
+            return res.status(400).send("ERROR: sem usos disponíveis; ingresso deletado");
         } else {
             db.run(`UPDATE controle_ingressos SET usos = usos-1 WHERE email = ?`,
-                [req.params.email], async (err, result) => {
-                    if(err){
-                        console.log("ERROR: " + err);
-                        res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
+                [req.params.email], async (error, result) => {
+                    if(error){
+                        console.log("ERROR: " + error);
+                        return res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
                     } else if (this.changes == 0){
-                        res.status(400).send("ERROR: O cliente não comprou um ingresso!");
+                        return res.status(400).send("ERROR: O cliente não comprou um ingresso!");
                     } else {
-                        if (ingresso.usos == 1) {
-                            await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
-                            res.status(200).send("Ingresso zerado - deletado com sucesso!");
-                        } else {
-                            res.status(200).send("Ingresso usado com sucesso!");
-                        }
+                        return res.status(200).send("Ingresso usado com sucesso!");
                     }
                 }
             );
+            if (ingresso.usos == 1) {
+                await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
+                return res.status(200).send("Ingresso zerado - deletado com sucesso!");
+            }
         }
+        
     } catch (err){
         console.log("ERROR: " + err);
         return res.status(500).send("ERROR: não foi possível acessar microsserviços internos");
@@ -126,6 +127,20 @@ app.get(service + '/get-all', (req, res, next) => {
         }
     });
 });
+
+app.get(service + '/get/:email', (req, res, next) => {
+    db.all(`SELECT * FROM controle_ingressos WHERE email = ?`, 
+        [req.params.email], (err, result) => {
+            if (err) {
+                console.log("Erro: " + err);
+                res.status(500).send('Erro ao obter dados.');
+            } else {
+                res.status(200).json(result);
+            }
+        }
+    );
+});
+
 
 //utils
 function acrescentarDia(data, dias){

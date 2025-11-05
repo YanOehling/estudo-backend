@@ -34,10 +34,10 @@ app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: email
     try {
-        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        await axios.patch(`http://localhost:8060/ControleFilas/create-fila/${req.params.idAtracao}`);
-        if (atracao.funcionando){
-            const ingresso_usuario = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
+        const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+        await axios.post(`http://localhost:8060/ControleFilas/create-fila/${req.params.idAtracao}`);
+        if (atracao.funcionando == 1){
+            const {data: ingresso_usuario} = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.body.email}`);
             const dataAtual = new Date();
             const dataFinal = new Date(ingresso_usuario.data_final);
 
@@ -46,7 +46,7 @@ app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: e
                 await axios.patch(`http://localhost:8080/CadastroAtracoes/update-tamanho-fila/${req.params.idAtracao}`,
                     {"nova_quantidade": nova_quantidade}
                 );
-                await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.params.email}`);
+                await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.body.email}`);
             } else {
                 return res.status(400).send("Ingresso inválido (sem fichas para uso ou data inválida).");
             }
@@ -60,8 +60,8 @@ app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: e
 
 app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
     try {
-        const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        const fila = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
+        const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+        const {data: fila} = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
         const nova_quantidade = atracao.quantidade_maxima - fila.tamanho_atual_fila;
         await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
             {"nova_quantidade": nova_quantidade}
@@ -72,7 +72,7 @@ app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
 });
 
 app.patch(service + '/update-tamanho-fila/:idAtracao', async (req, res) =>{
-    const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+    const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
     if(req.body.nova_quantidade <= atracao.capacidade && req.body.nova_quantidade >= 0){
         db.run(`UPDATE filas SET tamanho_atual_fila = ? WHERE idAtracao = ?`,
             [req.body.nova_quantidade, req.params.idAtracao], (err, response) =>{
@@ -91,9 +91,9 @@ app.patch(service + '/update-tamanho-fila/:idAtracao', async (req, res) =>{
 });
 
 app.post(service + '/create-fila/:idAtracao', (req, res, next) => {
-    db.run(`INSERT INTO fila(idAtracao, tamanho_atual_fila) VALUES(?, ?)
-            WHERE NOT EXISTS (SELECT idAtracao FROM filas WHERE idAtracao = ?)`,
-        [req.params.idAtracao, 0, req.params.idAtracao], (err) => {
+    db.run(`INSERT OR IGNORE INTO filas (idAtracao, tamanho_atual_fila)
+            VALUES (?, ?)`,
+        [req.params.idAtracao, 0], (err) => {
         if (err) {
             console.log("Error: " + err);
             res.status(500).send('Erro ao criar Fila.');

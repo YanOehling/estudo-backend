@@ -97,7 +97,7 @@ app.patch(service + '/edit/:id', (req, res, next) => {
 });
 
 app.patch(service + '/altera-funcionamento/:id', async (req, res) =>{
-    const atracao = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.id}`);
+    const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.id}`);
     if (atracao) {
         db.run(`UPDATE atracoes SET funcionando = ? WHERE id = ?`,
             [!atracao.funcionando, req.params.id], (err, response) =>{
