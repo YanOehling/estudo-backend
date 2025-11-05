@@ -98,18 +98,20 @@ app.patch(service + '/edit/:id', (req, res, next) => {
 
 app.patch(service + '/altera-funcionamento/:id', async (req, res) =>{
     const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.id}`);
-    if (atracao) {
+    if (atracao[0]) {
         db.run(`UPDATE atracoes SET funcionando = ? WHERE id = ?`,
-            [!atracao.funcionando, req.params.id], (err, response) =>{
+            [!atracao[0].funcionando, req.params.id], (err, response) =>{
                 if(err){
                     console.log("ERROR: " + err);
                     return res.status(500).send("ERROR: não foi possível alterar o estado de funcionamento!");
-                }else if(response == null){
-                    return res.status(400).send("Não existe atração com esse id!");
+                } else {
+                    return res.status(200).send("Estado de funcionamento alterado com sucesso!");
                 }
-                return res.status(200).send("Estado de funcionamento alterado com sucesso!");
+                
             }
         );
+    } else {
+        return res.status(400).send("ERROR: não existe atração com esse id");
     }
 });
 

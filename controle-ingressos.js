@@ -76,10 +76,11 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
 app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
     try{
         const {data: ingresso} = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.params.email}`);
-        if (ingresso.usos <= 0) {
+        if (ingresso[0].usos <= 0) {
             await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
             return res.status(400).send("ERROR: sem usos disponíveis; ingresso deletado");
         } else {
+            console.log("diminuindo uso")
             db.run(`UPDATE controle_ingressos SET usos = usos-1 WHERE email = ?`,
                 [req.params.email], async (error, result) => {
                     if(error){
@@ -92,7 +93,7 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
                     }
                 }
             );
-            if (ingresso.usos == 1) {
+            if (ingresso[0].usos == 1) {
                 await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
                 return res.status(200).send("Ingresso zerado - deletado com sucesso!");
             }

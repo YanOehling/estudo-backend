@@ -34,27 +34,29 @@ app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
 
 app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: email
     try {
+        
         const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
         await axios.post(`http://localhost:8060/ControleFilas/create-fila/${req.params.idAtracao}`);
-        if (atracao.funcionando == 1){
-            const {data: ingresso_usuario} = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.body.email}`);
-            const dataAtual = new Date();
-            const dataFinal = new Date(ingresso_usuario.data_final);
 
-            if ((ingresso_usuario.ingresso == 1 && ingresso_usuario.usos >= 1) || dataAtual <= dataFinal) {
-                const nova_quantidade = atracao.tamanho_atual_fila + 1;
-                await axios.patch(`http://localhost:8080/CadastroAtracoes/update-tamanho-fila/${req.params.idAtracao}`,
-                    {"nova_quantidade": nova_quantidade}
-                );
-                await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.body.email}`);
-            } else {
-                return res.status(400).send("Ingresso inválido (sem fichas para uso ou data inválida).");
-            }
+        const {data: ingresso_usuario} = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.body.email}`);
+        const dataAtual = new Date();
+        const dataFinal = new Date(ingresso_usuario[0].data_final);
+
+        const {data: fila} = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
+        const nova_quantidade = fila[0].tamanho_atual_fila + 1;
+
+        if ((tipo_ingresso == 1 && ingresso_usuario[0].usos >= 1) || ((tipo_ingresso == 2 || tipo_ingresso == 3) && dataAtual <= dataFinal)) {    
+            await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
+                {"nova_quantidade": nova_quantidade}
+            );
+            await axios.patch(`http://localhost:8070/ControleIngressos/usa-ingresso/${req.body.email}`);
+            return res.status(200).send("Entrou na fila com sucesso.");
         } else {
-            return res.status(400).send("Atração não está em funcionamento.");
+            return res.status(400).send("Ingresso inválido (sem fichas para uso ou data inválida).");
         }
+        // return res.status(200).send(`${tipo_ingresso == 1 && ingresso_usuario[0].usos >= 1}`);
     } catch {
-        return res.status(500).send("Problema no acesso aos microsserviços.");
+        return res.status(500).send("Problema ao acessar os microsserviços.");
     }
 });
 
@@ -62,10 +64,21 @@ app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
     try {
         const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
         const {data: fila} = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
-        const nova_quantidade = atracao.quantidade_maxima - fila.tamanho_atual_fila;
+        const quant_maxima = atracao[0].quantidade_maxima;
+        const tamanho_atual = fila[0].tamanho_atual_fila;
+
+        let nova_quantidade;
+        if (tamanho_atual <= quant_maxima) {
+            nova_quantidade = 0;
+        } else {
+            nova_quantidade = tamanho_atual - quant_maxima;
+        }
+
         await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
             {"nova_quantidade": nova_quantidade}
         );
+
+        return res.status(200).send("Fila avançou com sucesso.");
     } catch {
         return res.status(500).send("Problema no acesso aos microsserviços.");
     }
@@ -73,7 +86,7 @@ app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
 
 app.patch(service + '/update-tamanho-fila/:idAtracao', async (req, res) =>{
     const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-    if(req.body.nova_quantidade <= atracao.capacidade && req.body.nova_quantidade >= 0){
+    if(req.body.nova_quantidade <= atracao[0].capacidade && req.body.nova_quantidade >= 0){
         db.run(`UPDATE filas SET tamanho_atual_fila = ? WHERE idAtracao = ?`,
             [req.body.nova_quantidade, req.params.idAtracao], (err, response) =>{
                 if(err){
@@ -98,8 +111,8 @@ app.post(service + '/create-fila/:idAtracao', (req, res, next) => {
             console.log("Error: " + err);
             res.status(500).send('Erro ao criar Fila.');
         } else {
-            console.log('Fila cadastrada com sucesso!');
-            res.status(200).send('Fila cadastrada com sucesso!');
+            console.log('Fila conectada / cadastrada com sucesso!');
+            res.status(200).send('Fila conectada / cadastrada com sucesso!');
         }
     });
 });
