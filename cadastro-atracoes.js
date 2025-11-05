@@ -54,9 +54,9 @@ app.get(service + '/get-all', (req, res, next) => {
     db.all(`SELECT * FROM atracoes`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
-            res.status(500).send('Erro ao obter dados.');
+            return res.status(500).send('Erro ao obter dados.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });
@@ -66,12 +66,12 @@ app.get(service + '/get/:id', (req, res, next) => {
             req.params.id, (err, result) => {
         if (err) {
             console.log("Erro: "+err);
-            res.status(500).send('Erro ao obter dados.');
+            return res.status(500).send('Erro ao obter dados.');
         } else if (result == null) {
             console.log("Atração não encontrada.");
-            res.status(400).send('Atração não encontrada.');
+            return res.status(400).send('Atração não encontrada.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });
@@ -82,8 +82,9 @@ app.patch(service + '/edit/:id', (req, res, next) => {
         descricao = COALESCE(?, descricao),
         capacidade = COALESCE(?, capacidade),
         tempo_permanencia = COALESCE(?, tempo_permanencia),
-        funcionando = COALESCE(?, funcionando)`,
-            [req.params.id, req.body.nome, req.body.descricao, req.body.capacidade, req.body.funcionando, req.body.tempo_permanencia], (err) => {
+        funcionando = COALESCE(?, funcionando)
+        WHERE id = ?`,
+            [req.body.nome, req.body.descricao, req.body.capacidade, req.body.tempo_permanencia, req.body.funcionando, req.params.id], (err) => {
             if (err){
                 res.status(500).send('Erro ao alterar dados.');
             } else if (this.changes == 0) {

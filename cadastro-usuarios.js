@@ -63,12 +63,12 @@ app.get(service + '/get/:email', (req, res, next) => {
             req.params.email, (err, result) => {
         if (err) {
             console.log("Erro: "+err);
-            res.status(500).send('Erro ao obter dados.');
+            return res.status(500).send('Erro ao obter dados.');
         } else if (result == null) {
             console.log("Usuário não encontrado.");
-            res.status(400).send('Usuário não encontrado.');
+            return res.status(400).send('Usuário não encontrado.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });

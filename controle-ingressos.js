@@ -27,8 +27,8 @@ db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos
     (email TEXT PRIMARY KEY NOT NULL UNIQUE,
     ingresso INTEGER NOT NULL,
     usos INTEGER,
-    data_inicial DATE,
-    data_final DATE)`,
+    data_inicial TEXT,
+    data_final TEXT)`,
     [], (err) =>{
         if(err) {
             console.log("ERROR: Não foi possível criar a tabela controle de ingressos!");
@@ -44,7 +44,7 @@ db.run(`CREATE TABLE IF NOT EXISTS controle_ingressos
 //ingresso = 3 -> passaporte anual, com direito a acessos ilimitados durante 365 dias corridos.
 
 app.post(service + '/compra-ingresso', async (req, res) =>{
-    const emailVerify = await axios(`http://localhost:8050/CadastroUsuarios/get/${req.body.email}`);
+    const emailVerify = await axios.get(`http://localhost:8050/CadastroUsuarios/get/${req.body.email}`);
     const tipo_ingresso = req.body.ingresso;
     let usos = null;
     let data_inicial = null;
@@ -76,7 +76,7 @@ app.post(service + '/compra-ingresso', async (req, res) =>{
 });
 
 app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
-    const emailVerify = await axios.get(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`)
+    const emailVerify = await axios.get(`http://localhost:8050/CadastroUsuarios/get/${req.params.email}`);
     if(req.body.usos <= 0){
         return res.status(400).send("ERROR: usos tem que ser um número inteiro");
     }
@@ -96,11 +96,11 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
         [req.body.usosUsados, req.params.email], (err, result) => {
             if(err){
                 console.log("ERROR: " + err);
-                res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
+                return res.status(500).send("ERROR: não foi possível atualizar a tabela ingresso!");
             }else if(this.changes == 0){
-                res.status(400).send("ERROR: O cliente não comprou um ingresso!");
+                return res.status(400).send("ERROR: O cliente não comprou um ingresso!");
             }else{
-                res.status(200).send("Ingresso usado com sucesso!");
+                return res.status(200).send("Ingresso usado com sucesso!");
             }
         }
     );
@@ -120,9 +120,34 @@ app.delete(service + '/delete-ingresso/:email', async (req, res)=>{
     );
 });
 
+app.get(service + '/get/:email', (req, res, next) => {
+    db.get(`SELECT * FROM controle_ingressos WHERE email = ?`, 
+        [req.params.email], (err, result) => {
+            if (err) {
+                console.log("Erro: " + err);
+                return res.status(500).send('Erro ao obter dados.');
+            } else {
+                return res.status(200).json(result);
+            }
+        }
+    );
+});
+
 //utils
-function acrescentarDia(data, dias){
-    const dataFinal = new Date(data);
-    dataFinal.setDate(dataFinal.getDate() + dias);
-    return dataFinal.toISOString().split('T')[0];
-};
+function acrescentarDia(dataStr, dias) {
+    const data = parseDiaBr(dataStr);
+    data.setDate(data.getDate() + dias);
+    return formatarDiaBr(data);
+}
+
+function parseDiaBr(dataStr) {
+    const [dia, mes, ano] = dataStr.split('/').map(Number);
+    return new Date(ano, mes, dia);
+}
+
+function formatarDiaBr(date) {
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const yyyy = date.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
