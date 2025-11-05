@@ -36,6 +36,8 @@ app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: e
     try {
         const atracaoResp = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
         const atracao = atracaoResp.data;
+        const filaResp = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
+        const fila = filaResp.data;
         await axios.post(`http://localhost:8060/ControleFilas/create-fila/${req.params.idAtracao}`);
         if (atracao.funcionando){
             const ingresso_usuarioResp = await axios.get(`http://localhost:8070/ControleIngressos/get/${req.body.email}`);
@@ -44,7 +46,7 @@ app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: e
             const dataFinal = new Date(ingresso_usuario.data_final);
 
             if ((ingresso_usuario.ingresso == 1 && ingresso_usuario.usos >= 1) || dataAtual <= dataFinal) {
-                const nova_quantidade = atracao.tamanho_atual_fila + 1;
+                const nova_quantidade = fila.tamanho_atual_fila + 1;
                 await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
                     {nova_quantidade}
                 );
@@ -67,25 +69,30 @@ app.patch(service + '/entra-na-fila/:idAtracao', async (req, res) => { //body: e
 
 app.patch(service + '/anda-fila/:idAtracao', async (req, res) => {
     try {
-        const atracaoResp = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
-        const atracao = atracaoResp.data
-        const filaResp = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
-        const fila = filaResp.data
-        const nova_quantidade = Math.max(fila.tamanho_atual_fila - atracao.quantidade_maxima, 0);
+        const {data: atracao} = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
+        const {data: fila} = await axios.get(`http://localhost:8060/ControleFilas/get/${req.params.idAtracao}`);
+        const capacidade = atracao.capacidade;
+        const tamanho_atual = fila.tamanho_atual_fila;
+
+        let nova_quantidade;
+        if (tamanho_atual <= capacidade) {
+            nova_quantidade = 0;
+        } else {
+            nova_quantidade = tamanho_atual - capacidade;
+        }
         await axios.patch(`http://localhost:8060/ControleFilas/update-tamanho-fila/${req.params.idAtracao}`,
             {"nova_quantidade": nova_quantidade}
         );
-        return res.status(200).send("Atualizado com sucesso!")
+        return res.status(200).send("Fila avançou com sucesso.");
     } catch {
         return res.status(500).send("Problema no acesso aos microsserviços.");
     }
-
 });
 
 app.patch(service + '/update-tamanho-fila/:idAtracao', async (req, res) =>{
     const atracaoResp = await axios.get(`http://localhost:8080/CadastroAtracoes/get/${req.params.idAtracao}`);
     const atracao = atracaoResp.data;
-    if(req.body.nova_quantidade <= atracao.capacidade && req.body.nova_quantidade >= 0){
+    if(req.body.nova_quantidade >= 0){
         db.run(`UPDATE filas SET tamanho_atual_fila = ? WHERE idAtracao = ?`,
             [req.body.nova_quantidade, req.params.idAtracao], (err, response) =>{
                 if(err){
