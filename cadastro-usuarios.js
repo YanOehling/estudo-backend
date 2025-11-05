@@ -39,10 +39,10 @@ app.post(service + '/create-usuario', (req, res, next) => {
         [req.body.email, req.body.nome, req.body.cpf], (err) => {
         if (err) {
             console.log("Error: " + err);
-            res.status(500).send('Erro ao cadastrar usuário.');
+            return res.status(500).send('Erro ao cadastrar usuário.');
         } else {
             console.log('Usuário cadastrado com sucesso!');
-            res.status(200).send('Usuário cadastrado com sucesso!');
+            return res.status(200).send('Usuário cadastrado com sucesso!');
         }
     });
 });
@@ -51,9 +51,9 @@ app.get(service + '/get-all', (req, res, next) => {
     db.all(`SELECT * FROM usuarios`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
-            res.status(500).send('Erro ao obter dados.');
+            return res.status(500).send('Erro ao obter dados.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });
@@ -62,13 +62,13 @@ app.get(service + '/get/:email', (req, res, next) => {
     db.get( `SELECT * FROM usuarios WHERE email = ?`,
             req.params.email, (err, result) => {
         if (err) {
-            console.log("Erro: "+err);
-            res.status(500).send('Erro ao obter dados.');
+            console.log("Erro: "+ err);
+            return res.status(500).send('Erro ao obter dados.');
         } else if (result == null) {
             console.log("Usuário não encontrado.");
-            res.status(400).send('Usuário não encontrado.');
+            return res.status(400).send('Usuário não encontrado.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });

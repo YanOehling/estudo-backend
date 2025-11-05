@@ -80,7 +80,6 @@ app.patch(service + '/usa-ingresso/:email', async (req, res) =>{
             await axios.delete(`http://localhost:8070/ControleIngressos/delete-ingresso/${req.params.email}`);
             return res.status(400).send("ERROR: sem usos disponíveis; ingresso deletado");
         } else {
-            console.log("diminuindo uso")
             db.run(`UPDATE controle_ingressos SET usos = usos-1 WHERE email = ?`,
                 [req.params.email], async (error, result) => {
                     if(error){
@@ -122,9 +121,9 @@ app.get(service + '/get-all', (req, res, next) => {
     db.all(`SELECT * FROM controle_ingressos`, [], (err, result) => {
         if (err) {
             console.log("Erro: " + err);
-            res.status(500).send('Erro ao obter dados.');
+            return res.status(500).send('Erro ao obter dados.');
         } else {
-            res.status(200).json(result);
+            return res.status(200).json(result);
         }
     });
 });
@@ -134,9 +133,9 @@ app.get(service + '/get/:email', (req, res, next) => {
         [req.params.email], (err, result) => {
             if (err) {
                 console.log("Erro: " + err);
-                res.status(500).send('Erro ao obter dados.');
+                return res.status(500).send('Erro ao obter dados.');
             } else {
-                res.status(200).json(result);
+                return res.status(200).json(result);
             }
         }
     );

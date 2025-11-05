@@ -22,7 +22,7 @@ function selectProxyHost(req) {
 app.use((req, res, next) => {
     var proxyHost = selectProxyHost(req);
     if (proxyHost == null)
-        res.status(404).send('Microsserviço não encontrado.');
+        return res.status(404).send('Microsserviço não encontrado.');
     else
         return httpProxy(proxyHost, {
     proxyReqPathResolver: req => req.originalUrl})(req, res, next);
